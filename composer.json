@@ -12,7 +12,7 @@
     },
     "autoload": {
         "psr-4": {
-            "Ksfraser\\WarrantyManagement\\": "src/Ksfraser/WarrantyManagement/"
+            "Ksfraser\\": "src/Ksfraser/"
         }
     },
     "minimum-stability": "stable"

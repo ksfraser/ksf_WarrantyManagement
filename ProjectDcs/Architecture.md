@@ -8,7 +8,7 @@
 | Module | ksf_WarrantyManagement |
 | Version | 1.0.0 |
 | Author | KSF Development Team |
-| Last Updated | May 2026 |
+| Last Updated | 2026-05-24 |
 
 ---
 
@@ -568,7 +568,69 @@ return [
 
 ---
 
-## 10. Revision History
+## 10. RBAC Integration (ksfraser/rbac)
+
+### 10.1 Module Registration
+
+ksf_WarrantyManagement registers with ksfraser/rbac:
+- record_types: 'warranty_product', 'warranty_liability', 'warranty_rma'
+- projections: 'public' (basic product/claim info), 'full' (all fields including cost, provider, coverage details)
+- allow_invite: false
+- children: warranty_liability (child of warranty_product), warranty_rma (child of warranty_liability)
+
+### 10.2 Entity Projections
+
+| Entity | PUBLIC Fields | FULL Fields |
+|--------|---------------|-------------|
+| WarrantyProduct | sku_id, provider_name, term_type, term_months, status | + cost_to_provide, max_claims, max_value_per_claim, coverage_details |
+| WarrantyLiability | sale_id, product_serial, activation_date, status | + liability_amount, current_value, account_id, contact_id |
+| WarrantyRMA | rma_number, return_type, authorization_status | + resolution, credit_note_id, return_shipping_info, debit_gl |
+
+### 10.3 Access Model
+
+- **Service Manager**: FULL access to all warranty products, liabilities, and RMAs
+- **Technician**: FULL access to assigned RMAs, PUBLIC to warranty products and liabilities
+- **Sales**: PUBLIC view of warranty products only
+
+### 10.4 SQL Enforcement
+
+All warranty entity queries MUST JOIN against 0_rbac_record_access:
+```sql
+JOIN 0_rbac_record_access ra
+  ON ra.record_id    = w.id
+ AND ra.record_type  = :recordType
+ AND ra.module       = 'warranty_management'
+ AND ra.inactive     = 0
+ AND ra.can_view     = 1
+JOIN 0_rbac_team_members tm
+  ON tm.team_id  = ra.team_id
+ AND tm.user_id  = :currentUserId
+ AND tm.inactive = 0
+```
+
+### 10.5 Access Inheritance
+
+When a team is granted access to a warranty_product:
+- Access cascades to warranty_liabilities (inherit parent caps)
+- Access cascades to warranty_rmas (inherit parent caps)
+
+When a team is granted access to a warranty_liability:
+- Access cascades to warranty_rmas under that liability (inherit parent caps)
+
+### 10.6 Contract Linkage for Visibility
+
+Warranty data linked to contracts may inherit visibility via module-specific query-level rules. This is NOT automatic RBAC inheritance — it's implemented as a business rule in the repository layer. Service Managers see all records regardless of contract linkage.
+
+### 10.7 Soft Delete
+
+- warranty_liability records use soft delete (status = 'Expired' or liability-level flag)
+- warranty_rma records use soft delete after resolution
+- warranty_product records are deprecated (not hard-deleted) when liabilities exist
+- Deleted/deprecated records gated by can_view_deleted type-level permission
+
+---
+
+## 11. Revision History
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|

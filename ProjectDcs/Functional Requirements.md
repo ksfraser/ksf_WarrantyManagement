@@ -8,7 +8,7 @@
 | Module | ksf_WarrantyManagement |
 | Version | 1.0.0 |
 | Author | KSF Development Team |
-| Last Updated | May 2026 |
+| Last Updated | 2026-05-24 |
 
 ---
 
@@ -442,6 +442,83 @@ Current Value = Liability Amount × Remaining Ratio
 | resolution | string | Yes | Resolution description |
 | return_shipping_info | string | No | Shipping tracking info |
 | debit_gl | string | No | GL account for debit |
+
+---
+
+### 2.6 RBAC Integration
+
+#### FR-WP-006: RBAC Integration
+**Description:** All entity queries MUST be filtered through RBAC.
+
+**Pre-conditions:**
+- ksfraser/rbac module installed and configured
+- User authenticated with valid session
+
+**Post-conditions:**
+- Queries filtered by user's team-based access permissions
+
+**Features:**
+- JOIN against 0_rbac_record_access for warranty_product, warranty_liability, warranty_rma queries
+- JOIN against 0_rbac_team_members for current user resolution
+- Support PUBLIC and FULL projections per entity
+- Enforce team-based access at query level
+
+---
+
+#### FR-WP-007: DTO Projections
+**Description:** Entities shall define PUBLIC and FULL data projections.
+
+**Pre-conditions:**
+- RBAC module determines user's effective access level
+
+**Post-conditions:**
+- Entity returned with fields scoped to user's projection level
+
+**Projections:**
+| Entity | PUBLIC Fields | FULL Fields |
+|--------|---------------|-------------|
+| WarrantyProduct | sku_id, provider_name, term_type, term_months, status | + cost_to_provide, max_claims, max_value_per_claim, coverage_details |
+| WarrantyLiability | sale_id, product_serial, activation_date, status | + liability_amount, current_value, account_id, contact_id |
+| WarrantyRMA | rma_number, return_type, authorization_status | + resolution, credit_note_id, return_shipping_info, debit_gl |
+
+---
+
+#### FR-WP-008: Contract Linkage for Visibility
+**Description:** Warranty data may inherit visibility from linked contract records.
+
+**Pre-conditions:**
+- Contract record exists and is linked to warranty product/liability
+
+**Post-conditions:**
+- User may see warranty records based on contract-level access rules
+
+**Business Rules:**
+- Contract-based visibility inheritance via query-level rules in repositories
+- Not automatic RBAC inheritance — implemented as module-specific business logic
+- Service Manager sees all records; Technicians see assigned RMAs; Sales sees PUBLIC warranty products
+
+---
+
+#### FR-WP-009: Soft Delete & Access Inheritance
+**Description:** Warranty entities shall support soft delete with access inheritance.
+
+**Pre-conditions:**
+- RBAC module grants access to parent record
+
+**Post-conditions:**
+- Access cascades to child entities; deleted records gated by permission
+
+**Access Inheritance:**
+| Parent | Child | Inheritance |
+|--------|-------|-------------|
+| warranty_product | warranty_liability | FULL cap inheritance |
+| warranty_liability | warranty_rma | FULL cap inheritance |
+
+**Soft Delete Rules:**
+- warranty_liability: soft delete (status transition or flag)
+- warranty_rma: soft delete after resolution
+- warranty_product: deprecation (not hard delete) when liabilities exist
+- Deleted/deprecated records gated by can_view_deleted type-level permission
 
 ---
 

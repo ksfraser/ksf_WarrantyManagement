@@ -3,7 +3,7 @@
         'name' => 'ksfraser/ksf-warrantymanagement',
         'pretty_version' => 'dev-master',
         'version' => 'dev-master',
-        'reference' => '10f1599419f03deb0a4532a4a5b0ecce8490b366',
+        'reference' => '0e47aa2a5559b851a06331b838eada545a56ec17',
         'type' => 'php-package',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -13,7 +13,7 @@
         'ksfraser/ksf-warrantymanagement' => array(
             'pretty_version' => 'dev-master',
             'version' => 'dev-master',
-            'reference' => '10f1599419f03deb0a4532a4a5b0ecce8490b366',
+            'reference' => '0e47aa2a5559b851a06331b838eada545a56ec17',
             'type' => 'php-package',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
